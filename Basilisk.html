@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AIDS - flashing zeros</title>
+<style>
+  :root{--bg:#000;--fg:#ffa500}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Courier,monospace}
+  .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+  pre{white-space:pre;line-height:0.95;margin:0;text-align:center}
+  /* infinite flash */
+  .blink{animation:blink 0.8s steps(1) infinite}
+  @keyframes blink{0%{visibility:visible}50%{visibility:hidden}100%{visibility:visible}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <pre id="art" class="blink" aria-hidden="false"></pre>
+  </div>
+
+  <script>
+    (function(){
+      const BASE = {
+        A:[" 000 ","0   0","0   0","00000","0   0","0   0","0   0"],
+        I:["00000","  0  ","  0  ","  0  ","  0  ","  0  ","00000"],
+        D:["0000 ","0   0","0   0","0   0","0   0","0   0","0000 "],
+        S:[" 000 ","0   0","0    "," 000 ","    0","0   0"," 000 "],
+        " ":["     ","     ","     ","     ","     ","     ","     "]
+      };
+      const MSG = "AIDS";
+      const art = document.getElementById('art');
+
+      // build scaled letter (repeat pixels) and choose scale/font to fit viewport
+      function buildScaled(letter, scale){
+        const base = BASE[letter] || BASE[' '];
+        const rows=[];
+        for(const r of base){
+          const expanded = Array.from(r).map(ch => ch==='0' ? '0'.repeat(scale) : ' '.repeat(scale)).join('');
+          for(let i=0;i<scale;i++) rows.push(expanded);
+        }
+        return rows;
+      }
+
+      function renderFit(){
+        const winW = Math.max(document.documentElement.clientWidth, window.innerWidth||0);
+        const winH = Math.max(document.documentElement.clientHeight, window.innerHeight||0);
+        const maxW = winW*0.92;
+        const maxH = winH*0.72;
+        const baseCols=5, baseRows=7;
+        let best=null;
+        for(let scale=6; scale>=1; scale--){
+          // estimate font so vertical fits
+          const font = Math.min(40, Math.max(6, Math.floor(maxH/(baseRows*scale)*0.9)));
+          const charW = font*0.6;
+          const letterW = baseCols*scale*charW;
+          const gap = letterW*0.55;
+          const n = MSG.length;
+          const totalW = n*letterW + (n-1)*gap;
+          const totalH = baseRows*scale*(font*1.02);
+          if(totalW<=maxW && totalH<=maxH){ best={scale,font}; break; }
+        }
+        if(!best) best={scale:1,font:8};
+        // build output lines
+        const seq = Array.from(MSG).map(ch=>buildScaled(ch,best.scale));
+        const rows = baseRows*best.scale;
+        const gapChars = Math.max(1, Math.round((baseCols*best.scale*best.font*0.6*0.55)/(best.font*0.6)));
+        const lines=[];
+        for(let r=0;r<rows;r++){
+          let line='';
+          for(let i=0;i<seq.length;i++){
+            line+=seq[i][r];
+            if(i<seq.length-1) line += ' '.repeat(gapChars);
+          }
+          lines.push(line);
+        }
+        art.style.fontSize = best.font + 'px';
+        art.textContent = lines.join('\n');
+      }
+
+      renderFit();
+      window.addEventListener('resize', renderFit);
+    })();
+  </script>
+</body>
+</html>
